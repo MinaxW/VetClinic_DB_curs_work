@@ -1,0 +1,12 @@
+# .gitignore
+app/core/config.txt
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# Python кэш
+__pycache__/
+*.py[cod]
+
+.idea/
