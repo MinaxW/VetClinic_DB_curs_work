@@ -53,5 +53,5 @@ class VetSpecialization(Base):
         ForeignKey("vet.id", ondelete="CASCADE"), primary_key=True
     )
     specialization_id: Mapped[int] = mapped_column(
-        ForeignKey("specialization.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("specialization.id", ondelete="CASCADE"), primary_key=True, index=True
     )
