@@ -1,5 +1,4 @@
-# .gitignore
-app/core/config.txt
+.env
 
 # Виртуальное окружение
 .venv/
