@@ -5,7 +5,7 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from app.core.config import DATABASE_URL
+from app.core.config import DATABASE_ADMIN_URL
 from app.core.db import Base
 
 import app.models
@@ -21,7 +21,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Подставляем URL из .env, чтобы не хранить пароль в alembic.ini
-config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", DATABASE_ADMIN_URL)
 
 # add your model's MetaData object here
 # for 'autogenerate' support
