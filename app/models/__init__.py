@@ -3,6 +3,7 @@ from app.models.visit import Visit
 from app.models.owner import Owner
 from app.models.pet import Pet
 from app.models.vet import Specialization, Vet, VetSpecialization
+from app.models.auth import Role, User
 
 __all__ = [
     "Owner",
@@ -12,4 +13,6 @@ __all__ = [
     "VetSpecialization",
     "Appointment",
     "Visit",
+    "User",
+    "Role",
 ]

@@ -18,3 +18,15 @@ class AppointmentStatus(str, Enum):
     CANCELLED = "отменена"
     COMPLETED = "завершена"
     NO_SHOW = "неявка"
+
+class RoleName(str, Enum):
+    ADMIN = "admin"
+    REGISTRAR = "registrar"
+    VET = "vet"
+
+# Русские подписи для UI
+ROLE_LABELS = {
+    RoleName.ADMIN.value: "Администратор",
+    RoleName.REGISTRAR.value: "Регистратор",
+    RoleName.VET.value: "Ветеринар",
+}

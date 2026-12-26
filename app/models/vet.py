@@ -17,6 +17,14 @@ class Vet(Base):
         String(20), nullable=False, default="работает", server_default="работает"
     )
 
+    user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
+    )
+
+    user: Mapped[Optional["User"]] = relationship("User", back_populates="vet")
+
     specializations: Mapped[list["Specialization"]] = relationship(
         "Specialization", secondary="vet_specialization", back_populates="vets"
     )
