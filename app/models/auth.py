@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Optional
+
 from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,3 +29,7 @@ class User(Base):
     )
 
     role: Mapped[Role] = relationship("Role", back_populates="users")
+
+    vet: Mapped[Optional["Vet"]] = relationship(
+        "Vet", back_populates="user", uselist=False
+    )
