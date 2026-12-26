@@ -1,0 +1,87 @@
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from app.core.user_session_state import current_user
+from app.services.permissions import ADMIN_ONLY, ADMIN_AND_REGISTRAR, require_role, has_role
+
+
+class MainWindow(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title(f"Ветклиника — {current_user.login}")
+        self.geometry("900x600")
+
+        self.logout_requested = False  # True — выход из учётной записи; False — выход из программы
+
+        self._build_menu()
+        self._build_content()
+
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _build_menu(self) -> None:
+        menubar = tk.Menu(self)
+
+        profile_menu = tk.Menu(menubar, tearoff=0)
+        profile_menu.add_command(label="Сменить пароль", command=self._on_change_password)
+        profile_menu.add_separator()
+        profile_menu.add_command(label="Выйти", command=self._on_logout)
+        menubar.add_cascade(label="Учётная запись", menu=profile_menu)
+
+        # Справочники — всем, кроме ветеринара (_stub — заглушки)
+        if has_role(*ADMIN_AND_REGISTRAR):
+            refs_menu = tk.Menu(menubar, tearoff=0)
+            refs_menu.add_command(label="Хозяева", command=lambda: self._stub("Хозяева"))
+            refs_menu.add_command(label="Питомцы", command=lambda: self._stub("Питомцы"))
+            refs_menu.add_command(label="Ветеринары", command=lambda: self._stub("Ветеринары"))
+            refs_menu.add_command(label="Специализации", command=lambda: self._stub("Специализации"))
+            menubar.add_cascade(label="Справочники", menu=refs_menu)
+
+        # Записи / приёмы
+        ops_menu = tk.Menu(menubar, tearoff=0)
+        ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи на приём"))
+        ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
+        menubar.add_cascade(label="Записи и приёмы", menu=ops_menu)
+
+        # Отчёты
+        if has_role(*ADMIN_AND_REGISTRAR):
+            rep_menu = tk.Menu(menubar, tearoff=0)
+            rep_menu.add_command(label="Отчёты", command=lambda: self._stub("Отчёты"))
+            menubar.add_cascade(label="Отчёты", menu=rep_menu)
+
+        # Администрирование
+        if has_role(*ADMIN_ONLY):
+            adm_menu = tk.Menu(menubar, tearoff=0)
+            adm_menu.add_command(label="Пользователи", command=self._on_users)
+            adm_menu.add_command(label="Резервная копия", command=lambda: self._stub("Резервная копия"))
+            menubar.add_cascade(label="Администрирование", menu=adm_menu)
+
+        self.config(menu=menubar)
+
+    def _build_content(self) -> None:
+        frm = ttk.Frame(self, padding=16)
+        frm.pack(fill="both", expand=True)
+        ttk.Label(frm, text="Выберите действие в меню.").pack()
+
+    def _stub(self, name: str) -> None:
+        messagebox.showinfo("В разработке", f"Раздел «{name}» будет реализован позже.")
+
+    def _on_change_password(self) -> None:
+        from app.ui_forms.change_password import ChangePasswordDialog
+        ChangePasswordDialog(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_users(self) -> None:
+        from app.ui_forms.admin.users import UsersWindow
+        UsersWindow(self)
+
+    # При нажатии "Выйти из учётной записи"
+    def _on_logout(self) -> None:
+        if messagebox.askokcancel("Выход", "Выйти из учётной записи?", parent=self):
+            self.logout_requested = True
+            self.destroy()
+
+    # Кнопка X = выход из программы
+    def _on_close(self) -> None:
+        if messagebox.askokcancel("Выход", "Завершить работу программы?", parent=self):
+            self.logout_requested = False
+            self.destroy()
