@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, String, Numeric
+from sqlalchemy import CheckConstraint, String, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 
@@ -25,4 +25,6 @@ class Medicine(Base):
         CheckConstraint("price >= 0", name="ck_medicine_price"),
         CheckConstraint("status IN ('в наличии', 'нет в наличии', 'снято')",
                         name="ck_medicine_status"),
+        UniqueConstraint("name", "form", "manufacturer",
+                         name="uq_medicine_name_form_manufacturer"),
     )
