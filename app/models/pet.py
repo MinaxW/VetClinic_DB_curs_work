@@ -26,7 +26,7 @@ class Pet(Base):
     owner: Mapped["Owner"] = relationship("Owner", back_populates="pets")
     species: Mapped["Species"] = relationship("Species")
     breed: Mapped[Optional["Breed"]] = relationship("Breed")
-    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="pet", passive_deletes=TrueZ)
+    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="pet", passive_deletes=True)
     visits: Mapped[list["Visit"]] = relationship("Visit", back_populates="pet", passive_deletes=True)
 
     __table_args__ = (
