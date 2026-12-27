@@ -3,10 +3,12 @@ from tkinter import messagebox, ttk
 
 from app.core.db import Session
 from app.core.user_session_state import current_user
+from app.models.vet import Vet
 from app.models.enums import ROLE_LABELS, RoleName
 from app.models.auth import Role, User
 from app.services.auth_service import hash_password
 from app.services.permissions import ADMIN_ONLY, require_role
+from app.models.enums import RoleName
 
 
 # Вспомогательная функция: русская подпись -> имя роли в приложении
@@ -115,11 +117,25 @@ class UsersWindow(tk.Toplevel):
 class AddUserDialog(tk.Toplevel):
     def __init__(self, master, on_success):
         super().__init__(master)
-        self.title("Добавление пользователя")
-        self.geometry("400x280")
-        self.resizable(False, False)
+        self.transient(master)
         self.grab_set()
+        self.title("Добавление пользователя")
+        self.geometry("420x340")
+        self.resizable(False, False)
         self.on_success = on_success
+
+        # Свободные ветеринары (без user_id)
+        self._free_vets: list[tuple[int, str]] = []
+        try:
+            with Session() as session:
+                rows = (session.query(Vet)
+                        .filter(Vet.user_id.is_(None))
+                        .order_by(Vet.full_name).all())
+                self._free_vets = [(v.id, v.full_name) for v in rows]
+        except Exception as e:
+            messagebox.showerror("Ошибка БД",
+                                 f"Не удалось загрузить ветеринаров:\n{e}",
+                                 parent=self)
 
         frm = ttk.Frame(self, padding=16)
         frm.pack(fill="both", expand=True)
@@ -129,6 +145,7 @@ class AddUserDialog(tk.Toplevel):
         self.password_var = tk.StringVar()
         self.confirm_var = tk.StringVar()
         self.role_var = tk.StringVar()
+        self.vet_var = tk.StringVar(value="—")
 
         ttk.Label(frm, text="Логин:").grid(row=0, column=0, sticky="w", pady=4)
         ttk.Entry(frm, textvariable=self.login_var).grid(row=0, column=1, sticky="ew", pady=4)
@@ -141,14 +158,38 @@ class AddUserDialog(tk.Toplevel):
 
         ttk.Label(frm, text="Роль:").grid(row=3, column=0, sticky="w", pady=4)
         values = _role_to_labels()
-        ttk.Combobox(frm, textvariable=self.role_var, values=values,
-                     state="readonly").grid(row=3, column=1, sticky="ew", pady=4)
+        self.role_combo = ttk.Combobox(frm, textvariable=self.role_var,
+                                       values=values, state="readonly")
+        self.role_combo.grid(row=3, column=1, sticky="ew", pady=4)
         self.role_var.set(values[0])
+        self.role_combo.bind("<<ComboboxSelected>>", self._on_role_change)
+
+        self.vet_label = ttk.Label(frm, text="Ветеринар:")
+        self.vet_combo = ttk.Combobox(
+            frm, textvariable=self.vet_var, state="readonly",
+            values=["—"] + [name for _, name in self._free_vets],
+        )
+        self.vet_label.grid(row=4, column=0, sticky="w", pady=4)
+        self.vet_combo.grid(row=4, column=1, sticky="ew", pady=4)
 
         btns = ttk.Frame(frm)
-        btns.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        btns.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         ttk.Button(btns, text="Отмена", command=self.destroy).pack(side="right", padx=(8, 0))
         ttk.Button(btns, text="Создать", command=self._on_save).pack(side="right")
+
+        self._update_vet_visibility()
+
+    def _on_role_change(self, event=None):
+        self._update_vet_visibility()
+
+    def _update_vet_visibility(self):
+        is_vet = _label_to_role_name(self.role_var.get()) == RoleName.VET.value
+        if is_vet:
+            self.vet_label.grid()
+            self.vet_combo.grid()
+        else:
+            self.vet_label.grid_remove()
+            self.vet_combo.grid_remove()
 
     def _on_save(self) -> None:
         login = self.login_var.get().strip()
@@ -157,45 +198,60 @@ class AddUserDialog(tk.Toplevel):
         role_name = _label_to_role_name(self.role_var.get())
 
         if not login or not password:
-            messagebox.showwarning("Внимание", "Заполните логин и пароль",
-                                   parent=self)
+            messagebox.showwarning("Внимание", "Заполните логин и пароль", parent=self)
             return
         if len(password) < 8:
-            messagebox.showwarning("Внимание", "Пароль должен быть не короче 8 символов",
-                                   parent=self)
+            messagebox.showwarning("Внимание", "Пароль не короче 8 символов", parent=self)
             return
         if password != confirm:
-            messagebox.showwarning("Внимание", "Пароль и подтверждение не совпадают",
-                                   parent=self)
+            messagebox.showwarning("Внимание", "Пароль и подтверждение не совпадают", parent=self)
             return
         if role_name is None:
-            messagebox.showwarning("Внимание", "Выберите роль",
-                                   parent=self)
+            messagebox.showwarning("Внимание", "Выберите роль", parent=self)
             return
+
+        vet_id = None
+        if role_name == RoleName.VET.value:
+            selected = self.vet_var.get()
+            if not selected or selected == "—":
+                messagebox.showwarning("Внимание",
+                                       "Выберите ветеринара для этой учётной записи",
+                                       parent=self)
+                return
+            vet_id = next((vid for vid, name in self._free_vets if name == selected), None)
+            if vet_id is None:
+                messagebox.showerror("Ошибка", "Ветеринар не найден", parent=self)
+                return
 
         try:
             with Session() as session, session.begin():
                 if session.query(User).filter(User.login == login).first():
-                    messagebox.showerror("Ошибка", f"Пользователь с логином «{login}» уже существует",
+                    messagebox.showerror("Ошибка",
+                                         f"Пользователь «{login}» уже существует",
                                          parent=self)
                     return
                 role = session.query(Role).filter(Role.name == role_name).first()
                 if role is None:
-                    messagebox.showerror("Ошибка", f"Роль «{role_name}» не найдена",
-                                         parent=self)
+                    messagebox.showerror("Ошибка", f"Роль «{role_name}» не найдена", parent=self)
                     return
-                session.add(User(
-                    login=login,
-                    password_hash=hash_password(password),
-                    is_active=True,
-                    role=role,
-                ))
+                user = User(login=login, password_hash=hash_password(password),
+                            is_active=True, role=role)
+                session.add(user)
+                session.flush()   # получить user.id
+
+                if vet_id is not None:
+                    vet = session.get(Vet, vet_id)
+                    if vet is not None:
+                        vet.user_id = user.id
         except Exception as e:
-            messagebox.showerror("Ошибка БД", f"Не удалось создать пользователя",
+            messagebox.showerror("Ошибка БД",
+                                 f"Не удалось создать пользователя",
                                  parent=self)
             return
 
-        messagebox.showinfo("Готово", f"Пользователь «{login}» создан",
-                            parent=self)
+        messagebox.showinfo("Готово", f"Пользователь «{login}» создан", parent=self)
         self.on_success()
+        master = self.master
         self.destroy()
+        master.lift()
+        master.focus_force()
