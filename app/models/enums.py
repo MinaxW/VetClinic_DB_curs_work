@@ -30,3 +30,13 @@ ROLE_LABELS = {
     RoleName.REGISTRAR.value: "Регистратор",
     RoleName.VET.value: "Ветеринар",
 }
+
+class MedicineStatus(str, Enum):
+    IN_STOCK = "в наличии"
+    OUT_OF_STOCK = "нет в наличии"
+    DISCONTINUED = "снято"
+
+
+class ServiceStatus(str, Enum):
+    ACTIVE = "активна"
+    INACTIVE = "не предоставляется"
