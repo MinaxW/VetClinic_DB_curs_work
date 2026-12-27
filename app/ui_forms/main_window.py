@@ -27,14 +27,18 @@ class MainWindow(tk.Tk):
         profile_menu.add_command(label="Выйти", command=self._on_logout)
         menubar.add_cascade(label="Учётная запись", menu=profile_menu)
 
-        # Справочники — всем, кроме ветеринара (_stub — заглушки)
+        # Сущности, доступные админу и регистратору
         if has_role(*ADMIN_AND_REGISTRAR):
-            refs_menu = tk.Menu(menubar, tearoff=0)
-            refs_menu.add_command(label="Хозяева", command=lambda: self._stub("Хозяева"))
-            refs_menu.add_command(label="Питомцы", command=lambda: self._stub("Питомцы"))
-            refs_menu.add_command(label="Ветеринары", command=lambda: self._stub("Ветеринары"))
-            refs_menu.add_command(label="Специализации", command=lambda: self._stub("Специализации"))
-            menubar.add_cascade(label="Справочники", menu=refs_menu)
+            ops_menu = tk.Menu(menubar, tearoff=0)
+            ops_menu.add_command(label="Хозяева", command=self._on_owners)
+            ops_menu.add_command(label="Питомцы", command=lambda: self._stub("Питомцы"))
+            ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи"))
+            ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
+            menubar.add_cascade(label="Работа", menu=ops_menu)
+
+            fin_menu = tk.Menu(menubar, tearoff=0)
+            fin_menu.add_command(label="Чеки", command=lambda: self._stub("Чеки"))
+            menubar.add_cascade(label="Финансы", menu=fin_menu)
 
         # Записи / приёмы
         ops_menu = tk.Menu(menubar, tearoff=0)
@@ -85,3 +89,8 @@ class MainWindow(tk.Tk):
         if messagebox.askokcancel("Выход", "Завершить работу программы?", parent=self):
             self.logout_requested = False
             self.destroy()
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_owners(self) -> None:
+        from app.ui_forms.owner.list import show_owners
+        show_owners(self)
