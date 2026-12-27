@@ -31,7 +31,7 @@ class MainWindow(tk.Tk):
         if has_role(*ADMIN_AND_REGISTRAR):
             ops_menu = tk.Menu(menubar, tearoff=0)
             ops_menu.add_command(label="Хозяева", command=self._on_owners)
-            ops_menu.add_command(label="Питомцы", command=lambda: self._stub("Питомцы"))
+            ops_menu.add_command(label="Питомцы", command=self._on_pets)
             ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи"))
             ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
             menubar.add_cascade(label="Работа", menu=ops_menu)
@@ -140,3 +140,8 @@ class MainWindow(tk.Tk):
     def _on_services(self) -> None:
         from app.ui_forms.ref_books.service import show_services
         show_services(self)
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_pets(self) -> None:
+        from app.ui_forms.pet.list import show_pets
+        show_pets(self)
