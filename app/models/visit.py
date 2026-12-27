@@ -32,6 +32,13 @@ class Visit(Base):
     vet: Mapped["Vet"] = relationship("Vet", back_populates="visits")
     diagnosis: Mapped[Optional["Diagnosis"]] = relationship("Diagnosis")
 
+    conclusion: Mapped[Optional["VetConclusion"]] = relationship(
+        "VetConclusion", back_populates="visit", uselist=False
+    )
+    receipt: Mapped["Receipt"] = relationship(
+        "Receipt", back_populates="visit", uselist=False
+    )
+
 
 class Diagnosis(Base):
     __tablename__ = "diagnosis"
