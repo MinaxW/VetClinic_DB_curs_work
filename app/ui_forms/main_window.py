@@ -59,6 +59,13 @@ class MainWindow(tk.Tk):
             adm_menu.add_command(label="Резервная копия", command=lambda: self._stub("Резервная копия"))
             menubar.add_cascade(label="Администрирование", menu=adm_menu)
 
+            refs_menu = tk.Menu(menubar, tearoff=0)
+            refs_menu.add_command(label="Специализации", command=self._on_specializations)
+            refs_menu.add_command(label="Виды животных", command=self._on_species)
+            refs_menu.add_command(label="Породы", command=self._on_breeds)
+            refs_menu.add_command(label="Диагнозы", command=self._on_diagnosis)
+            menubar.add_cascade(label="Справочники", menu=refs_menu)
+
         self.config(menu=menubar)
 
     def _build_content(self) -> None:
@@ -94,3 +101,23 @@ class MainWindow(tk.Tk):
     def _on_owners(self) -> None:
         from app.ui_forms.owner.list import show_owners
         show_owners(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_specializations(self) -> None:
+        from app.ui_forms.ref_books.specialization import show_specializations
+        show_specializations(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_species(self) -> None:
+        from app.ui_forms.ref_books.species import show_species
+        show_species(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_breeds(self) -> None:
+        from app.ui_forms.ref_books.breed import show_breeds
+        show_breeds(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_diagnosis(self) -> None:
+        from app.ui_forms.ref_books.diagnosis import show_diagnosis
+        show_diagnosis(self)

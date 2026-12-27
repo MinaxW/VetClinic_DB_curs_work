@@ -165,7 +165,7 @@ class FormDialog(tk.Toplevel):
 def _format_integrity_error(e: IntegrityError) -> str:
     orig = str(getattr(e, "orig", e))
     lower = orig.lower()
-    if "unique" in lower or "duplicate key" in lower:
+    if "unique" in lower or "duplicate key" in lower or "уникальности":
         return "Запись с такими данными уже существует."
     if "restrict" in lower:
         return "Запись имеет связанные записи, её нельзя удалить."
