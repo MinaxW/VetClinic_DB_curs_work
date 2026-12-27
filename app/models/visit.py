@@ -23,8 +23,24 @@ class Visit(Base):
         DateTime, nullable=False, index=True
     )
     complaints:Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    diagnosis: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    diagnosis_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("diagnosis.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
 
     appointment: Mapped[Optional["Appointment"]] = relationship("Appointment", back_populates="visit")
     pet: Mapped["Pet"] = relationship("Pet", back_populates="visits")
     vet: Mapped["Vet"] = relationship("Vet", back_populates="visits")
+    diagnosis: Mapped[Optional["Diagnosis"]] = relationship("Diagnosis")
+
+    conclusion: Mapped[Optional["VetConclusion"]] = relationship(
+        "VetConclusion", back_populates="visit", uselist=False
+    )
+    receipt: Mapped["Receipt"] = relationship(
+        "Receipt", back_populates="visit", uselist=False
+    )
+
+
+class Diagnosis(Base):
+    __tablename__ = "diagnosis"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
