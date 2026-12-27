@@ -38,5 +38,5 @@ class MedicineStatus(str, Enum):
 
 
 class ServiceStatus(str, Enum):
-    ACTIVE = "активна"
+    ACTIVE = "доступна"
     INACTIVE = "не предоставляется"
