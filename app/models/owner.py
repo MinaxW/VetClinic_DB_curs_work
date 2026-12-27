@@ -15,7 +15,7 @@ class Owner(Base):
     email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True)
     address: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
-    pets: Mapped[list["Pet"]] = relationship("Pet", back_populates="owner")
+    pets: Mapped[list["Pet"]] = relationship("Pet", back_populates="owner", passive_deletes=True)
 
     __table_args__ = (
         CheckConstraint(

@@ -28,8 +28,8 @@ class Vet(Base):
     specializations: Mapped[list["Specialization"]] = relationship(
         "Specialization", secondary="vet_specialization", back_populates="vets"
     )
-    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="vet")
-    visits: Mapped[list["Visit"]] = relationship("Visit", back_populates="vet")
+    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="vet", passive_deletes=True)
+    visits: Mapped[list["Visit"]] = relationship("Visit", back_populates="vet", passive_deletes=True)
 
     __table_args__ = (
         CheckConstraint(
