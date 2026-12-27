@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Integer, String, Numeric
+from sqlalchemy import CheckConstraint, Integer, String, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 
@@ -22,4 +22,5 @@ class Service(Base):
     __table_args__ = (
         CheckConstraint("price >= 0", name="ck_service_price"),
         CheckConstraint("status IN ('доступна', 'не предоставляется')", name="ck_service_status"),
+        UniqueConstraint("name", name="uq_service_name"),
     )
