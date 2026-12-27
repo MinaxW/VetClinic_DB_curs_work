@@ -2,7 +2,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.core.user_session_state import current_user
-from app.services.permissions import ADMIN_ONLY, ADMIN_AND_REGISTRAR, require_role, has_role
+from app.models.enums import RoleName
+from app.services.permissions import ADMIN_ONLY, ADMIN_AND_REGISTRAR, ALL_ROLES, has_role, require_role
 
 
 class MainWindow(tk.Tk):
@@ -32,7 +33,7 @@ class MainWindow(tk.Tk):
             ops_menu = tk.Menu(menubar, tearoff=0)
             ops_menu.add_command(label="Хозяева", command=self._on_owners)
             ops_menu.add_command(label="Питомцы", command=self._on_pets)
-            ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи"))
+            ops_menu.add_command(label="Записи на приём", command=self._on_appointments)
             ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
             menubar.add_cascade(label="Работа", menu=ops_menu)
 
@@ -40,11 +41,12 @@ class MainWindow(tk.Tk):
             fin_menu.add_command(label="Чеки", command=lambda: self._stub("Чеки"))
             menubar.add_cascade(label="Финансы", menu=fin_menu)
 
-        # Записи / приёмы
-        ops_menu = tk.Menu(menubar, tearoff=0)
-        ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи на приём"))
-        ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
-        menubar.add_cascade(label="Записи и приёмы", menu=ops_menu)
+        # Записи и приёмы для ветеринара
+        elif has_role(RoleName.VET.value):
+            ops_menu = tk.Menu(menubar, tearoff=0)
+            ops_menu.add_command(label="Мои записи", command=self._on_appointments)
+            ops_menu.add_command(label="Мои приёмы", command=lambda: self._stub("Мои приёмы"))
+            menubar.add_cascade(label="Работа", menu=ops_menu)
 
         # Отчёты
         if has_role(*ADMIN_AND_REGISTRAR):
@@ -145,3 +147,8 @@ class MainWindow(tk.Tk):
     def _on_pets(self) -> None:
         from app.ui_forms.pet.list import show_pets
         show_pets(self)
+
+    @require_role(*ALL_ROLES)
+    def _on_appointments(self) -> None:
+        from app.ui_forms.appointment.list import show_appointments
+        show_appointments(self)
