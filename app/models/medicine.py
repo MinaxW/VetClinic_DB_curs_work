@@ -3,6 +3,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 
 from app.core.db import Base
+from app.models.enums import MedicineStatus
+
 
 class Medicine(Base):
     __tablename__ = "medicine"
@@ -13,7 +15,10 @@ class Medicine(Base):
     manufacturer: Mapped[str] = mapped_column(String(200), nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(
-        String(30), nullable=False, default="в наличии", server_default="в наличии"
+        String(30),
+        nullable=False,
+        default=MedicineStatus.IN_STOCK.value,
+        server_default=MedicineStatus.IN_STOCK.value,
     )
 
     __table_args__ = (

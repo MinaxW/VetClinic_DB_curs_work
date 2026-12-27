@@ -43,7 +43,7 @@ class ReceiptItem(Base):
         CheckConstraint("quantity > 0", name="ck_receipt_item_quantity"),
         CheckConstraint("price >= 0", name="ck_receipt_item_price"),
         CheckConstraint(
-            "service_id IS NOT NULL OR medicine_id IS NOT NULL",
+            "(service_id IS NOT NULL) <> (medicine_id IS NOT NULL)",
             name="ck_receipt_item_has_target",
         ),
     )

@@ -3,6 +3,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 
 from app.core.db import Base
+from app.models.enums import ServiceStatus
+
 
 class Service(Base):
     __tablename__ = "service"
@@ -11,7 +13,10 @@ class Service(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(
-        String(30), nullable=False, default="доступна", server_default="доступна"
+        String(30),
+        nullable=False,
+        default=ServiceStatus.ACTIVE.value,
+        server_default=ServiceStatus.ACTIVE.value,
     )
 
     __table_args__ = (
