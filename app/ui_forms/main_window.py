@@ -60,10 +60,14 @@ class MainWindow(tk.Tk):
             menubar.add_cascade(label="Администрирование", menu=adm_menu)
 
             refs_menu = tk.Menu(menubar, tearoff=0)
-            refs_menu.add_command(label="Специализации", command=self._on_specializations)
             refs_menu.add_command(label="Виды животных", command=self._on_species)
             refs_menu.add_command(label="Породы", command=self._on_breeds)
             refs_menu.add_command(label="Диагнозы", command=self._on_diagnosis)
+            refs_menu.add_separator()
+            refs_menu.add_command(label="Ветеринары", command=self._on_vets)
+            refs_menu.add_command(label="Специализации", command=self._on_specializations)
+            refs_menu.add_command(label="Лекарства", command=self._on_medicines)
+            refs_menu.add_command(label="Услуги", command=self._on_services)
             menubar.add_cascade(label="Справочники", menu=refs_menu)
 
         self.config(menu=menubar)
@@ -121,3 +125,18 @@ class MainWindow(tk.Tk):
     def _on_diagnosis(self) -> None:
         from app.ui_forms.ref_books.diagnosis import show_diagnosis
         show_diagnosis(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_vets(self) -> None:
+        from app.ui_forms.ref_books.vet import show_vets
+        show_vets(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_medicines(self) -> None:
+        from app.ui_forms.ref_books.medicine import show_medicines
+        show_medicines(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_services(self) -> None:
+        from app.ui_forms.ref_books.service import show_services
+        show_services(self)

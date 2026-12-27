@@ -15,6 +15,8 @@ class FieldDef:
     values: Optional[list[tuple[str, Any]]] = None  # для combobox
     width: int = 30
     validator: Optional[Callable[[Any], Optional[str]]] = None
+    multiple: bool = False  # для listbox: можно выбрать несколько
+    height: int = 6  # для listbox/text
 
 
 class FormDialog(tk.Toplevel):
@@ -96,6 +98,34 @@ class FormDialog(tk.Toplevel):
                     widget.insert("1.0", str(init_val))
                 self.widgets[fd.key] = widget
 
+            elif fd.kind == "listbox":
+                values = fd.values or []
+                # Listbox со скроллом
+                lb_frame = ttk.Frame(frm)
+                lb_frame.grid(row=row, column=1, sticky="ew", pady=4)
+
+                lb = tk.Listbox(
+                    lb_frame, height=fd.height, width=fd.width,
+                    selectmode="extended" if fd.multiple else "browse",
+                    exportselection=False,
+                )
+                lb.pack(side="left", fill="both", expand=True)
+                sb = ttk.Scrollbar(lb_frame, orient="vertical", command=lb.yview)
+                sb.pack(side="right", fill="y")
+                lb.configure(yscrollcommand=sb.set)
+
+                # Запоминаем соответствие «индекс -> value»
+                idx_to_value: list[Any] = []
+                init_ids = set(self._initial.get(fd.key) or [])
+                for i, (label, val) in enumerate(values):
+                    lb.insert("end", label)
+                    idx_to_value.append(val)
+                    if val in init_ids:
+                        lb.selection_set(i)
+
+                self._combo_maps[fd.key] = idx_to_value
+                self.widgets[fd.key] = lb
+
             row += 1
 
         btns = ttk.Frame(frm)
@@ -118,16 +148,23 @@ class FormDialog(tk.Toplevel):
             elif fd.kind == "text":
                 text = self.widgets[fd.key].get("1.0", "end-1c").strip()
                 result[fd.key] = text or None
+            elif fd.kind == "listbox":
+                lb: tk.Listbox = self.widgets[fd.key]
+                indices = lb.curselection()
+                mapping = self._combo_maps[fd.key]
+                result[fd.key] = [mapping[i] for i in indices]
         return result
 
     def _on_save_click(self) -> None:
         values = self._collect()
 
         for fd in self._fields:
-            if fd.required and (values[fd.key] is None or values[fd.key] == ""):
-                messagebox.showwarning(
-                    "Внимание", f"Заполните поле «{fd.label}»", parent=self
-                )
+            if fd.required and (
+                    values[fd.key] is None
+                    or values[fd.key] == ""
+                    or (isinstance(values[fd.key], list) and not values[fd.key])
+            ):
+                messagebox.showwarning("Внимание", f"Заполните поле «{fd.label}»", parent=self)
                 return
 
         for fd in self._fields:
