@@ -4,6 +4,8 @@ from tkinter import messagebox, ttk
 from app.core.db import Session
 from app.core.user_session_state import current_user
 from app.services.auth_service import authenticate
+from app.models.enums import RoleName
+from app.models.vet import Vet
 
 
 class LoginWindow(tk.Tk):
@@ -50,10 +52,15 @@ class LoginWindow(tk.Tk):
                 user, error = authenticate(session, login, password)
                 if user is None:
                     messagebox.showerror("Ошибка входа", error or "Не удалось войти")
-                    self.password_var.set("")   # очищаем пароль
+                    self.password_var.set("")
                     return
-                # копируем нужные поля ДО закрытия сессии
+
                 user_id, user_login, role_name = user.id, user.login, user.role.name
+                vet_id = None
+                if role_name == RoleName.VET.value:
+                    vet = session.query(Vet).filter(Vet.user_id == user.id).first()
+                    if vet is not None:
+                        vet_id = vet.id
         except Exception as e:
             messagebox.showerror(
                 "Ошибка БД",
@@ -62,7 +69,7 @@ class LoginWindow(tk.Tk):
             )
             return
 
-        current_user.set(user_id, user_login, role_name)
+        current_user.set(user_id, user_login, role_name, vet_id)
         self.result = True
         self.destroy()
 
