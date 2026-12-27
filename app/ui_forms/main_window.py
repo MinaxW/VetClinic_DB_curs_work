@@ -34,18 +34,14 @@ class MainWindow(tk.Tk):
             ops_menu.add_command(label="Хозяева", command=self._on_owners)
             ops_menu.add_command(label="Питомцы", command=self._on_pets)
             ops_menu.add_command(label="Записи на приём", command=self._on_appointments)
-            ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
+            ops_menu.add_command(label="Приёмы", command=self._on_visits)
             menubar.add_cascade(label="Работа", menu=ops_menu)
-
-            fin_menu = tk.Menu(menubar, tearoff=0)
-            fin_menu.add_command(label="Чеки", command=lambda: self._stub("Чеки"))
-            menubar.add_cascade(label="Финансы", menu=fin_menu)
 
         # Записи и приёмы для ветеринара
         elif has_role(RoleName.VET.value):
             ops_menu = tk.Menu(menubar, tearoff=0)
             ops_menu.add_command(label="Мои записи", command=self._on_appointments)
-            ops_menu.add_command(label="Мои приёмы", command=lambda: self._stub("Мои приёмы"))
+            ops_menu.add_command(label="Мои приёмы", command=self._on_visits)
             menubar.add_cascade(label="Работа", menu=ops_menu)
 
         # Отчёты
@@ -152,3 +148,8 @@ class MainWindow(tk.Tk):
     def _on_appointments(self) -> None:
         from app.ui_forms.appointment.list import show_appointments
         show_appointments(self)
+
+    @require_role(*ALL_ROLES)
+    def _on_visits(self) -> None:
+        from app.ui_forms.visit.list import show_visits
+        show_visits(self)
