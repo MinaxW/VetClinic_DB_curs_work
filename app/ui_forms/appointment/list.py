@@ -12,6 +12,7 @@ from app.models.appointment import Appointment
 from app.models.visit import Visit
 from app.models.pet import Pet
 from app.models.vet import Vet
+from app.models.sales import Receipt
 from app.services.permissions import ADMIN_AND_REGISTRAR, ADMIN_ONLY, has_role
 from app.ui_forms.appointment.form import AppointmentForm
 from app.ui_forms.widgets.list_window import (
@@ -142,6 +143,8 @@ def show_appointments(master) -> ListWindow | None:
                 visit_datetime=datetime.now(),
             )
             session.add(visit)
+            session.flush()  # ← получить visit.id
+            session.add(Receipt(visit_id=visit.id))  # ← чек в той же транзакции
 
         messagebox.showinfo(
             "Приём начат",
