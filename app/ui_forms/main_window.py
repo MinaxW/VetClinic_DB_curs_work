@@ -47,7 +47,7 @@ class MainWindow(tk.Tk):
         # Отчёты
         if has_role(*ADMIN_AND_REGISTRAR):
             rep_menu = tk.Menu(menubar, tearoff=0)
-            rep_menu.add_command(label="Отчёты", command=lambda: self._stub("Отчёты"))
+            rep_menu.add_command(label="Отчёты", command=self._on_reports)
             menubar.add_cascade(label="Отчёты", menu=rep_menu)
 
         # Администрирование
@@ -153,3 +153,8 @@ class MainWindow(tk.Tk):
     def _on_visits(self) -> None:
         from app.ui_forms.visit.list import show_visits
         show_visits(self)
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_reports(self) -> None:
+        from app.ui_forms.reports.report_window import ReportsWindow
+        ReportsWindow(self)
