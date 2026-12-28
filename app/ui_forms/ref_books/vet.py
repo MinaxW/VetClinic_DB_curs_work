@@ -6,7 +6,7 @@ from tkinter import messagebox
 from sqlalchemy.orm import selectinload
 
 from app.core.db import Session
-from app.models.enums import VetStatus
+from app.models.enums import VetStatus, AppointmentStatus
 from app.models.appointment import Appointment
 from app.models.visit import Visit
 from app.models.vet import Specialization, Vet
@@ -99,6 +99,21 @@ class VetForm(FormDialog):
     def _save(self, values: dict) -> None:
         phone = normalize_phone(values["phone"])
         spec_ids: list[int] = values["specializations"]
+
+        # Проверка: нельзя уволить ветеринара с запланированными записями
+        new_status = values["status"]
+        if self._vet is not None and new_status == VetStatus.FIRED.value:
+            with Session() as session:
+                scheduled = session.query(Appointment).filter(
+                    Appointment.vet_id == self._vet.id,
+                    Appointment.status == AppointmentStatus.SCHEDULED.value,
+                ).count()
+            if scheduled > 0:
+                raise ValueError(
+                    f"Нельзя уволить ветеринара «{self._vet.full_name}»: "
+                    f"у него {scheduled} запланированных записей. "
+                    f"Сначала отмените или переназначьте их."
+                )
 
         with Session() as session, session.begin():
             # Загружаем специализации один раз

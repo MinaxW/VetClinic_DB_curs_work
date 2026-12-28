@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 from sqlalchemy.orm import joinedload
 
 from app.core.db import Session
-from app.models.enums import AppointmentStatus
+from app.models.enums import AppointmentStatus, VetStatus
 from app.models.appointment import Appointment
 from app.models.pet import Pet
 from app.models.vet import Vet
@@ -38,10 +38,15 @@ class AppointmentForm(tk.Toplevel):
                     (f"{p.name} — {p.owner.full_name}", p.id)
                     for p in pets
                 ]
-                vets = session.query(Vet).order_by(Vet.full_name).all()
-                self._vets = [
-                    (f"{v.full_name} ({v.status})", v.id) for v in vets
-                ]
+                if appointment is not None:
+                    # При редактировании — показываем всех
+                    vets = session.query(Vet).order_by(Vet.full_name).all()
+                else:
+                    # При создании — только работающие
+                    vets = (session.query(Vet)
+                            .filter(Vet.status == VetStatus.WORKING.value)
+                            .order_by(Vet.full_name).all())
+                self._vets = [(f"{v.full_name} ({v.status})", v.id) for v in vets]
         except Exception as e:
             messagebox.showerror("Ошибка БД",
                                  f"Не удалось загрузить справочники:\n{e}",
@@ -153,6 +158,15 @@ class AppointmentForm(tk.Toplevel):
 
         try:
             with Session() as session, session.begin():
+                vet = session.get(Vet, vet_id)
+                if vet is None:
+                    raise ValueError("Ветеринар не найден")
+                if vet.status != VetStatus.WORKING.value:
+                    raise ValueError(
+                        f"Ветеринар «{vet.full_name}» в данный момент не работает. "
+                        f"Нельзя назначить запись."
+                    )
+
                 if self._appointment is None:
                     session.add(Appointment(
                         pet_id=pet_id,
@@ -168,9 +182,12 @@ class AppointmentForm(tk.Toplevel):
                     a.vet_id = vet_id
                     a.scheduled_at = scheduled_at
                     a.status = status
+        except ValueError as e:
+            messagebox.showwarning("Внимание", str(e), parent=self)
+            return
         except Exception as e:
             messagebox.showerror("Ошибка БД",
-                                 f"Не удалось сохранить:\n{e}", parent=self)
+                                 f"Не удалось сохранить", parent=self)
             return
 
         if self._on_saved:
