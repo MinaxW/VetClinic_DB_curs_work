@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import tkinter as tk
 from datetime import date, timedelta
-from tkinter import messagebox, ttk
+from tkinter import messagebox, ttk, filedialog
 
 from app.core.db import Session
 from app.core.user_session_state import current_user
 from app.models.enums import ROLE_LABELS
+from app.services.export_service import export_csv, export_xlsx
 from app.services.reports_service import ReportDef, available_reports
 
 DATE_FMT = "%Y-%m-%d"
@@ -28,6 +29,9 @@ class ReportsWindow(tk.Toplevel):
             return
 
         self._current_report: ReportDef | None = None
+        self._last_headers: list[str] = []
+        self._last_rows: list[tuple] = []
+        self._last_params_text: str = ""
 
         self._build()
         self._on_report_change()
@@ -78,6 +82,24 @@ class ReportsWindow(tk.Toplevel):
         ttk.Button(params, text="Сформировать",
                    command=self._on_build).pack(side="left")
 
+        # Кнопки экспорта (изначально выключены)
+        self._export_csv_btn = ttk.Button(params, text="Экспорт CSV",
+                                          command=self._export_csv,
+                                          state="disabled")
+        self._export_csv_btn.pack(side="right", padx=(4, 0))
+        self._export_xlsx_btn = ttk.Button(params, text="Экспорт XLSX",
+                                           command=self._export_xlsx,
+                                           state="disabled")
+        self._export_xlsx_btn.pack(side="right")
+
+        # Отслеживаем изменение параметров — сбрасываем результат при изменении
+        self._date_from_var.trace_add("write",
+                                      lambda *a: self._reset_result())
+        self._date_to_var.trace_add("write",
+                                    lambda *a: self.__reset_result)
+        self._top_n_var.trace_add("write",
+                                  lambda *a: self.__reset_result)
+
         # Таблица
         table_frame = ttk.Frame(frm)
         table_frame.pack(fill="both", expand=True)
@@ -99,6 +121,17 @@ class ReportsWindow(tk.Toplevel):
             value="Выберите параметры и нажмите «Сформировать».")
         ttk.Label(frm, textvariable=self._status_var,
                   foreground="gray").pack(fill="x", pady=(8, 0))
+
+    # Сбросить результаты и заблокировать экспорт
+    def _reset_result(self) -> None:
+        self._last_headers = []
+        self._last_rows = []
+        self._last_params_text = ""
+        self._tree.delete(*self._tree.get_children())
+        if self._tree["columns"]:
+            self._tree["columns"] = ()
+        self._export_csv_btn.config(state="disabled")
+        self._export_xlsx_btn.config(state="disabled")
 
     def _on_report_change(self) -> None:
         title = self._report_var.get()
@@ -175,7 +208,16 @@ class ReportsWindow(tk.Toplevel):
                 f"Не удалось выполнить запрос", parent=self)
             return
 
+        self._last_headers = headers
+        self._last_rows = rows
+        self._last_params_text = (
+            f"с {d_from.isoformat()} по {d_to.isoformat()}"
+            + (f", топ {top_n}" if self._current_report.uses_top_n else "")
+        )
+
         self._render_table(headers, rows)
+        self._export_csv_btn.config(state="normal")
+        self._export_xlsx_btn.config(state="normal")
 
 
     def _render_table(self, headers: list[str], rows: list[tuple]) -> None:
@@ -191,3 +233,61 @@ class ReportsWindow(tk.Toplevel):
                 for v in row
             )
             self._tree.insert("", "end", values=values)
+
+    # Экспорт
+    def _make_user_label(self) -> str:
+        role_label = ROLE_LABELS.get(current_user.role_name or "",
+                                     current_user.role_name or "")
+        return f"{current_user.login} ({role_label})"
+
+    def _export_csv(self) -> None:
+        if not self._last_headers or self._current_report is None:
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self,
+            defaultextension=".csv",
+            filetypes=[("CSV", "*.csv")],
+            initialfile=f"{self._current_report.title}.csv",
+        )
+        if not path:
+            return
+        try:
+            export_csv(
+                path=path,
+                report_title=self._current_report.title,
+                params_text=self._last_params_text,
+                user_label=self._make_user_label(),
+                headers=self._last_headers,
+                rows=self._last_rows,
+            )
+        except Exception as e:
+            messagebox.showerror("Ошибка",
+                                 f"Не удалось сохранить CSV:", parent=self)
+            return
+        messagebox.showinfo("Готово", f"Файл сохранён:\n{path}", parent=self)
+
+    def _export_xlsx(self) -> None:
+        if not self._last_headers or self._current_report is None:
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self,
+            defaultextension=".xlsx",
+            filetypes=[("Excel", "*.xlsx")],
+            initialfile=f"{self._current_report.title}.xlsx",
+        )
+        if not path:
+            return
+        try:
+            export_xlsx(
+                path=path,
+                report_title=self._current_report.title,
+                params_text=self._last_params_text,
+                user_label=self._make_user_label(),
+                headers=self._last_headers,
+                rows=self._last_rows,
+            )
+        except Exception as e:
+            messagebox.showerror("Ошибка",
+                                 f"Не удалось сохранить XLSX", parent=self)
+            return
+        messagebox.showinfo("Готово", f"Файл сохранён:\n{path}", parent=self)
