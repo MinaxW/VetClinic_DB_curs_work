@@ -172,7 +172,6 @@ def show_appointments(master) -> ListWindow | None:
         master,
         title="Записи на приём",
         columns=[
-            Column("id", "ID", getter=lambda a: str(a.id), width=50),
             Column("pet", "Питомец",
                    getter=lambda a: a.pet.name, width=150,
                    sortable=False),
@@ -191,5 +190,6 @@ def show_appointments(master) -> ListWindow | None:
         fetch_page=_fetch,
         filters=filters,
         actions=actions,
+        default_sort=("scheduled_at", "desc")
     )
     return win

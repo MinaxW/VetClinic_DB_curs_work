@@ -142,7 +142,6 @@ def show_visits(master) -> ListWindow | None:
         master,
         title="Приёмы",
         columns=[
-            Column("id", "ID", getter=lambda v: str(v.id), width=50),
             Column("pet", "Питомец",
                    getter=lambda v: v.pet.name, width=150, sortable=False),
             Column("owner", "Хозяин",
@@ -162,5 +161,6 @@ def show_visits(master) -> ListWindow | None:
         fetch_page=_fetch,
         filters=filters,
         actions=actions,
+        default_sort=("visit_datetime", "desc")
     )
     return win

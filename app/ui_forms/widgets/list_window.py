@@ -54,7 +54,8 @@ class ListWindow(tk.Toplevel):
                  row_id: Callable[[Any], Any] = lambda x: x.id,
                  filters: Optional[list[Filter]] = None,
                  actions: Optional[list[Action]] = None,
-                 page_size: int = 100):
+                 page_size: int = 100,
+                 default_sort: tuple[str, str] = ("id", "asc")):
         super().__init__(master)
         self.transient(master)
         self.title(title)
@@ -69,8 +70,9 @@ class ListWindow(tk.Toplevel):
 
         self._search_var = tk.StringVar()
         self._filter_vars: dict[str, tk.StringVar] = {}
-        self._sort_key: str = "id"
-        self._sort_dir: str = "asc"
+        self._sort_key: str = default_sort[0]
+        self._sort_dir: str = default_sort[1]
+        self._default_sort: tuple[str, str] = default_sort
         self._current_page: int = 1
         self._total_count: int = 0
         self._rows_by_iid: dict[str, Any] = {}
@@ -235,8 +237,8 @@ class ListWindow(tk.Toplevel):
         self._search_var.set("")
         for f in self._filters_def:
             self._filter_vars[f.key].set(f.values[0][0])
-        self._sort_key = "id"
-        self._sort_dir = "asc"
+        self._sort_key = self._default_sort[0]
+        self._sort_dir = self._default_sort[1]
         self._reload(reset_page=True)
 
     # ---------- Действия ----------
