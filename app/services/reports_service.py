@@ -111,7 +111,9 @@ def report_vet_cancellations(session: Session, date_from: date,
             AND a.scheduled_at < :date_to + INTERVAL '1 day'
             AND a.status IN ('отменена', 'неявка')
         GROUP BY vt.full_name
-        ORDER BY (cancelled + no_show) DESC, vt.full_name
+        ORDER BY (COUNT(*) FILTER (WHERE a.status = 'отменена')
+                + COUNT(*) FILTER (WHERE a.status = 'неявка')) DESC,
+                 vt.full_name
     """).bindparams(date_from=date_from, date_to=date_to)
     rows = [tuple(r) for r in session.execute(sql).all()]
     return ["Ветеринар", "Отменено", "Неявок"], rows

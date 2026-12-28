@@ -172,7 +172,7 @@ class ReportsWindow(tk.Toplevel):
         except Exception as e:
             messagebox.showerror(
                 "Ошибка БД",
-                f"Не удалось выполнить запрос:", parent=self)
+                f"Не удалось выполнить запрос", parent=self)
             return
 
         self._render_table(headers, rows)
