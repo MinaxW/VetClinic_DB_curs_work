@@ -2,7 +2,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.core.user_session_state import current_user
-from app.services.permissions import ADMIN_ONLY, ADMIN_AND_REGISTRAR, require_role, has_role
+from app.models.enums import RoleName
+from app.services.permissions import ADMIN_ONLY, ADMIN_AND_REGISTRAR, ALL_ROLES, has_role, require_role
 
 
 class MainWindow(tk.Tk):
@@ -27,20 +28,21 @@ class MainWindow(tk.Tk):
         profile_menu.add_command(label="Выйти", command=self._on_logout)
         menubar.add_cascade(label="Учётная запись", menu=profile_menu)
 
-        # Справочники — всем, кроме ветеринара (_stub — заглушки)
+        # Сущности, доступные админу и регистратору
         if has_role(*ADMIN_AND_REGISTRAR):
-            refs_menu = tk.Menu(menubar, tearoff=0)
-            refs_menu.add_command(label="Хозяева", command=lambda: self._stub("Хозяева"))
-            refs_menu.add_command(label="Питомцы", command=lambda: self._stub("Питомцы"))
-            refs_menu.add_command(label="Ветеринары", command=lambda: self._stub("Ветеринары"))
-            refs_menu.add_command(label="Специализации", command=lambda: self._stub("Специализации"))
-            menubar.add_cascade(label="Справочники", menu=refs_menu)
+            ops_menu = tk.Menu(menubar, tearoff=0)
+            ops_menu.add_command(label="Хозяева", command=self._on_owners)
+            ops_menu.add_command(label="Питомцы", command=self._on_pets)
+            ops_menu.add_command(label="Записи на приём", command=self._on_appointments)
+            ops_menu.add_command(label="Приёмы", command=self._on_visits)
+            menubar.add_cascade(label="Работа", menu=ops_menu)
 
-        # Записи / приёмы
-        ops_menu = tk.Menu(menubar, tearoff=0)
-        ops_menu.add_command(label="Записи на приём", command=lambda: self._stub("Записи на приём"))
-        ops_menu.add_command(label="Приёмы", command=lambda: self._stub("Приёмы"))
-        menubar.add_cascade(label="Записи и приёмы", menu=ops_menu)
+        # Записи и приёмы для ветеринара
+        elif has_role(RoleName.VET.value):
+            ops_menu = tk.Menu(menubar, tearoff=0)
+            ops_menu.add_command(label="Мои записи", command=self._on_appointments)
+            ops_menu.add_command(label="Мои приёмы", command=self._on_visits)
+            menubar.add_cascade(label="Работа", menu=ops_menu)
 
         # Отчёты
         if has_role(*ADMIN_AND_REGISTRAR):
@@ -54,6 +56,17 @@ class MainWindow(tk.Tk):
             adm_menu.add_command(label="Пользователи", command=self._on_users)
             adm_menu.add_command(label="Резервная копия", command=lambda: self._stub("Резервная копия"))
             menubar.add_cascade(label="Администрирование", menu=adm_menu)
+
+            refs_menu = tk.Menu(menubar, tearoff=0)
+            refs_menu.add_command(label="Виды животных", command=self._on_species)
+            refs_menu.add_command(label="Породы", command=self._on_breeds)
+            refs_menu.add_command(label="Диагнозы", command=self._on_diagnosis)
+            refs_menu.add_separator()
+            refs_menu.add_command(label="Ветеринары", command=self._on_vets)
+            refs_menu.add_command(label="Специализации", command=self._on_specializations)
+            refs_menu.add_command(label="Лекарства", command=self._on_medicines)
+            refs_menu.add_command(label="Услуги", command=self._on_services)
+            menubar.add_cascade(label="Справочники", menu=refs_menu)
 
         self.config(menu=menubar)
 
@@ -85,3 +98,58 @@ class MainWindow(tk.Tk):
         if messagebox.askokcancel("Выход", "Завершить работу программы?", parent=self):
             self.logout_requested = False
             self.destroy()
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_owners(self) -> None:
+        from app.ui_forms.owner.list import show_owners
+        show_owners(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_specializations(self) -> None:
+        from app.ui_forms.ref_books.specialization import show_specializations
+        show_specializations(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_species(self) -> None:
+        from app.ui_forms.ref_books.species import show_species
+        show_species(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_breeds(self) -> None:
+        from app.ui_forms.ref_books.breed import show_breeds
+        show_breeds(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_diagnosis(self) -> None:
+        from app.ui_forms.ref_books.diagnosis import show_diagnosis
+        show_diagnosis(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_vets(self) -> None:
+        from app.ui_forms.ref_books.vet import show_vets
+        show_vets(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_medicines(self) -> None:
+        from app.ui_forms.ref_books.medicine import show_medicines
+        show_medicines(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_services(self) -> None:
+        from app.ui_forms.ref_books.service import show_services
+        show_services(self)
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_pets(self) -> None:
+        from app.ui_forms.pet.list import show_pets
+        show_pets(self)
+
+    @require_role(*ALL_ROLES)
+    def _on_appointments(self) -> None:
+        from app.ui_forms.appointment.list import show_appointments
+        show_appointments(self)
+
+    @require_role(*ALL_ROLES)
+    def _on_visits(self) -> None:
+        from app.ui_forms.visit.list import show_visits
+        show_visits(self)

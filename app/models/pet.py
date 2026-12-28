@@ -26,8 +26,8 @@ class Pet(Base):
     owner: Mapped["Owner"] = relationship("Owner", back_populates="pets")
     species: Mapped["Species"] = relationship("Species")
     breed: Mapped[Optional["Breed"]] = relationship("Breed")
-    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="pet")
-    visits: Mapped[list["Visit"]] = relationship("Visit", back_populates="pet")
+    appointments: Mapped[list["Appointment"]] = relationship("Appointment", back_populates="pet", passive_deletes=True)
+    visits: Mapped[list["Visit"]] = relationship("Visit", back_populates="pet", passive_deletes=True)
 
     __table_args__ = (
         CheckConstraint("gender IN ('М', 'Ж')", name="ck_pet_gender"),
@@ -39,7 +39,7 @@ class Species(Base):
     __tablename__ = "species"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-    breeds: Mapped[list["Breed"]] = relationship("Breed", back_populates="species")
+    breeds: Mapped[list["Breed"]] = relationship("Breed", back_populates="species", passive_deletes=True)
 
 
 class Breed(Base):
