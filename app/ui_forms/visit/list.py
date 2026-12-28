@@ -12,7 +12,6 @@ from app.models.enums import RoleName
 from app.models.visit import Diagnosis, Visit
 from app.models.pet import Pet
 from app.models.sales import Receipt
-from app.models.conclusion import VetConclusion
 from app.models.vet import Vet
 from app.services.permissions import ADMIN_AND_REGISTRAR, ADMIN_ONLY, has_role
 from app.ui_forms.visit.form import CreateVisitDialog, VisitForm
@@ -132,10 +131,6 @@ def show_visits(master) -> ListWindow | None:
         actions.append(Action("Чек", on_receipt,
                               requires_selection=True,
                               roles=ADMIN_AND_REGISTRAR))
-    actions.append(Action("Удалить", on_delete,
-                          requires_selection=True,
-                          roles=ADMIN_ONLY,
-                          confirm="Удалить приём? Действие необратимо."))
 
     def getter_diagnosis(v: Visit) -> str:
         return v.diagnosis.name if v.diagnosis else "—"

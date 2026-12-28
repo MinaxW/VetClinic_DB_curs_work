@@ -265,7 +265,6 @@ class ListWindow(tk.Toplevel):
             messagebox.showerror("Ошибка БД",
                                  f"Не удалось выполнить действие",
                                  parent=self)
-            print("DEBUG delete error:", type(e).__name__, repr(e))
 
         self._reload(reset_page=False)
         self.lift()

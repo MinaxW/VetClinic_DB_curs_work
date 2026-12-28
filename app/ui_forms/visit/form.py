@@ -45,7 +45,7 @@ class VisitForm(tk.Toplevel):
                 self._initial_conclusion = v.conclusion.text if v.conclusion else ""
         except Exception as e:
             messagebox.showerror("Ошибка БД",
-                                 f"Не удалось загрузить данные:\n{e}",
+                                 f"Не удалось загрузить данные",
                                  parent=master)
             self.destroy()
             return
@@ -132,7 +132,7 @@ class VisitForm(tk.Toplevel):
                         session.delete(v.conclusion)
         except Exception as e:
             messagebox.showerror("Ошибка БД",
-                                 f"Не удалось сохранить:\n{e}", parent=self)
+                                 f"Не удалось сохранить", parent=self)
             return
 
         if self._on_saved:
@@ -170,7 +170,7 @@ class CreateVisitDialog(tk.Toplevel):
                 self._vets = [(v.full_name, v.id) for v in vets]
         except Exception as e:
             messagebox.showerror("Ошибка БД",
-                                 f"Не удалось загрузить справочники:\n{e}",
+                                 f"Не удалось загрузить справочники",
                                  parent=master)
             self.destroy()
             return
@@ -247,7 +247,7 @@ class CreateVisitDialog(tk.Toplevel):
                 session.add(Receipt(visit_id=visit.id))
         except Exception as e:
             messagebox.showerror("Ошибка БД",
-                                 f"Не удалось создать приём:\n{e}", parent=self)
+                                 f"Не удалось создать приём", parent=self)
             return
 
         if self._on_saved:
