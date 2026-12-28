@@ -1,0 +1,65 @@
+# Восстановление БД из резервной копии
+
+## Предусловия
+
+- PostgreSQL запущен, роль `postgres` доступна (пароль известен).
+- В PATH есть утилиты `pg_restore` (или полный путь к `pg_restore.exe`).
+- Файл резервной копии `backup_YYYYMMDD_HHMMSS.dump` доступен:
+  - на SFTP-сервере (в `SFTP_REMOTE_DIR` из `.env`), или
+  - локально.
+
+## Шаги
+
+### 1. Скачать файл с SFTP (если ещё нет локального)
+
+- Подключиться к SFTP-серверу (хост, порт, логин, пароль из `.env`).
+- Открыть `SFTP_REMOTE_DIR` (например, `/backups`).
+- Скачать последний `backup_*.dump` в локальную папку `backups/`.
+
+### 2. Создать чистую БД
+
+В pgAdmin (под `postgres`) или через `psql`:
+
+    CREATE DATABASE "vetclinic_restore";
+
+Имя отличается от рабочей БД.
+
+### 3. Восстановить из дампа
+
+    pg_restore -U postgres -h localhost -p 5432 -d "vetclinic_restore" --no-owner --no-privileges backups\backup_YYYYMMDD_HHMMSS.dump
+
+Флаги:
+- `--no-owner` — не восстанавливать владельцев объектов
+  (роль `app_admin` может отсутствовать на новой БД);
+- `--no-privileges` — не восстанавливать GRANT-ы.
+
+### 4. Проверить целостность
+
+Сравнить количество записей в оригинальной-БД и restore-БД по ключевым таблицам.
+
+В оригинальной БД:
+
+    SELECT 'owner' AS t, COUNT(*) FROM owner
+    UNION ALL SELECT 'pet', COUNT(*) FROM pet
+    UNION ALL SELECT 'vet', COUNT(*) FROM vet
+    UNION ALL SELECT 'species', COUNT(*) FROM species
+    UNION ALL SELECT 'breed', COUNT(*) FROM breed
+    UNION ALL SELECT 'diagnosis', COUNT(*) FROM diagnosis
+    UNION ALL SELECT 'medicine', COUNT(*) FROM medicine
+    UNION ALL SELECT 'service', COUNT(*) FROM service
+    UNION ALL SELECT 'appointment', COUNT(*) FROM appointment
+    UNION ALL SELECT 'visit', COUNT(*) FROM visit
+    UNION ALL SELECT 'receipt', COUNT(*) FROM receipt
+    UNION ALL SELECT 'receipt_item', COUNT(*) FROM receipt_item
+    UNION ALL SELECT 'vet_conclusion', COUNT(*) FROM vet_conclusion
+    UNION ALL SELECT 'users', COUNT(*) FROM users
+    UNION ALL SELECT 'role', COUNT(*) FROM role
+    ORDER BY 1;
+
+То же выполнить в `vetclinic_restore`.
+
+Счётчики должны совпасть. Если совпадают — восстановление успешно.
+
+### 5. Удалить тестовую БД (после проверки)
+
+    DROP DATABASE "vetclinic_restore";

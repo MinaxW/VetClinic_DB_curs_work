@@ -54,7 +54,7 @@ class MainWindow(tk.Tk):
         if has_role(*ADMIN_ONLY):
             adm_menu = tk.Menu(menubar, tearoff=0)
             adm_menu.add_command(label="Пользователи", command=self._on_users)
-            adm_menu.add_command(label="Резервная копия", command=lambda: self._stub("Резервная копия"))
+            adm_menu.add_command(label="Резервная копия", command=lambda: self._on_backup())
             menubar.add_cascade(label="Администрирование", menu=adm_menu)
 
             refs_menu = tk.Menu(menubar, tearoff=0)
@@ -74,9 +74,6 @@ class MainWindow(tk.Tk):
         frm = ttk.Frame(self, padding=16)
         frm.pack(fill="both", expand=True)
         ttk.Label(frm, text="Выберите действие в меню.").pack()
-
-    def _stub(self, name: str) -> None:
-        messagebox.showinfo("В разработке", f"Раздел «{name}» будет реализован позже.")
 
     def _on_change_password(self) -> None:
         from app.ui_forms.change_password import ChangePasswordDialog
@@ -158,3 +155,8 @@ class MainWindow(tk.Tk):
     def _on_reports(self) -> None:
         from app.ui_forms.reports.report_window import ReportsWindow
         ReportsWindow(self)
+
+    @require_role(*ADMIN_ONLY)
+    def _on_backup(self) -> None:
+        from app.ui_forms.admin.backup import BackupWindow
+        BackupWindow(self)

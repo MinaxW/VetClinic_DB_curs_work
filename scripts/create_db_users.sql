@@ -49,6 +49,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA public
     GRANT SELECT ON SEQUENCES TO app_readonly;
 
+-- для бекапа: выдача прав чтения на все объекты
+GRANT pg_read_all_data TO app_user;
 
 -- 8. Смена владельца существующих таблиц/последовательностей на app_admin
 -- Нужно, если первая миграция была применена под postgres.
