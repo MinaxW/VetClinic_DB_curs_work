@@ -1,6 +1,7 @@
 from sqlalchemy import CheckConstraint, String, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
+from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from app.core.db import Base
 from app.models.enums import MedicineStatus
@@ -19,6 +20,10 @@ class Medicine(Base):
         nullable=False,
         default=MedicineStatus.IN_STOCK.value,
         server_default=MedicineStatus.IN_STOCK.value,
+    )
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        nullable=False,
     )
 
     __table_args__ = (
