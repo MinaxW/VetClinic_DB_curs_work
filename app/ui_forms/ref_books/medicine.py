@@ -7,6 +7,7 @@ from app.services.permissions import ADMIN_ONLY
 from app.ui_forms.widgets.form_dialog import FieldDef, FormDialog
 from app.ui_forms.widgets.list_window import Action, Column, Filter, ListWindow, QueryState
 from app.ui_forms.widgets.validators import parse_decimal, validate_price
+from sqlalchemy import func
 
 
 def _status_values():
@@ -16,16 +17,40 @@ def _status_values():
 def _fetch(state: QueryState) -> tuple[list[Medicine], int]:
     with Session() as session:
         q = session.query(Medicine)
-        if state.search:
-            q = q.filter(Medicine.name.ilike(f"%{state.search}%"))
+
         status = state.filters.get("status")
         if status is not None:
             q = q.filter(Medicine.status == status)
+
         total = q.count()
 
-        sort_map = {"id": Medicine.id, "name": Medicine.name, "price": Medicine.price}
-        col = sort_map.get(state.sort_key or "id", Medicine.id)
-        q = q.order_by(col.desc() if state.sort_dir == "desc" else col.asc())
+        # Полнотекстовый поиск по названию, форме выпуска и производителю
+        if state.search.strip():
+            ts_query = func.plainto_tsquery(
+                "russian",
+                state.search.strip(),
+            )
+
+            q = q.filter(
+                Medicine.search_vector.op("@@")(ts_query)
+            )
+
+            rank = func.ts_rank_cd(
+                Medicine.search_vector,
+                ts_query,
+                32,
+            )
+            q = q.order_by(rank.desc(), Medicine.name.asc())
+        else:
+            sort_map = {
+                "id": Medicine.id,
+                "name": Medicine.name,
+                "price": Medicine.price,
+            }
+            col = sort_map.get(state.sort_key or "id", Medicine.id)
+            q = q.order_by(
+                col.desc() if state.sort_dir == "desc" else col.asc()
+            )
 
         rows = q.offset(state.offset).limit(state.limit).all()
         return rows, total
