@@ -37,6 +37,11 @@ class MainWindow(tk.Tk):
             ops_menu.add_command(label="Приёмы", command=self._on_visits)
             menubar.add_cascade(label="Работа", menu=ops_menu)
 
+            import_menu = tk.Menu(menubar, tearoff=0)
+
+            import_menu.add_command(label="Импорт данных", command=self._on_import)
+            menubar.add_cascade(label="Импорт данных", menu=import_menu)
+
         # Записи и приёмы для ветеринара
         elif has_role(RoleName.VET.value):
             ops_menu = tk.Menu(menubar, tearoff=0)
@@ -54,7 +59,7 @@ class MainWindow(tk.Tk):
         if has_role(*ADMIN_ONLY):
             adm_menu = tk.Menu(menubar, tearoff=0)
             adm_menu.add_command(label="Пользователи", command=self._on_users)
-            adm_menu.add_command(label="Резервная копия", command=lambda: self._on_backup())
+            adm_menu.add_command(label="Резервная копия", command=self._on_backup)
             menubar.add_cascade(label="Администрирование", menu=adm_menu)
 
             refs_menu = tk.Menu(menubar, tearoff=0)
@@ -160,3 +165,8 @@ class MainWindow(tk.Tk):
     def _on_backup(self) -> None:
         from app.ui_forms.admin.backup import BackupWindow
         BackupWindow(self)
+
+    @require_role(*ADMIN_AND_REGISTRAR)
+    def _on_import(self) -> None:
+        from app.ui_forms.import_window import ImportWindow
+        ImportWindow(self)
