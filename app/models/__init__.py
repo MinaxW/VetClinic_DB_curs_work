@@ -9,6 +9,7 @@ from app.models.medicine import Medicine
 from app.models.service import Service
 from app.models.conclusion import VetConclusion
 from app.models.backup import BackupLog
+from app.models.import_log import ImportLog
 
 __all__ = [
     "Owner",
@@ -29,4 +30,5 @@ __all__ = [
     "Service",
     "VetConclusion",
     "BackupLog",
+    "ImportLog",
 ]
