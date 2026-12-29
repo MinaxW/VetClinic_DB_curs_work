@@ -21,7 +21,7 @@ class Pet(Base):
         ForeignKey("breed.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     gender: Mapped[str] = mapped_column(String(10), nullable=False)
-    age: Mapped[Optional[str]] = mapped_column(Integer, nullable=True)
+    age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     owner: Mapped["Owner"] = relationship("Owner", back_populates="pets")
     species: Mapped["Species"] = relationship("Species")
